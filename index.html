@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Woordzoeker Frans</title>
+
+<style>
+  :root {
+    --rood: #ff503a;
+    --roze: #f59ac8;
+    --geel: #f3c13a;
+    --groen: #c8e3ca;
+    --petrol: #005061;
+    --blauw: #95afd9;
+    --achtergrond: #fffaf3;
+    --tekst: #00394a;
+  }
+
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: Arial, sans-serif;
+    background: var(--achtergrond);
+    color: var(--tekst);
+  }
+
+  .container {
+    max-width: 1250px;
+    margin: auto;
+  }
+
+  h1 {
+    font-size: 44px;
+    margin: 0 0 18px;
+    color: var(--petrol);
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .instructions {
+    background: linear-gradient(135deg, #f59ac8, #f8d8e8);
+    padding: 22px;
+    border-radius: 16px;
+    margin-bottom: 18px;
+    font-size: 18px;
+    line-height: 1.45;
+  }
+
+  .grid-wrap {
+    background: white;
+    padding: 12px;
+    border-radius: 16px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+  }
+
+  #grid {
+    display: grid;
+    gap: 3px;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .cell {
+    width: 34px;
+    height: 34px;
+    background: #fffdf8;
+    border: 1px solid #e2ded6;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    cursor: pointer;
+    color: var(--petrol);
+  }
+
+  .cell.selected {
+    background: var(--geel);
+  }
+
+  .cell.found {
+    background: var(--groen);
+  }
+
+  .tip {
+    margin-top: 14px;
+    background: var(--groen);
+    padding: 14px 18px;
+    border-radius: 14px;
+    font-weight: bold;
+  }
+
+  .clues {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .clue {
+    display: grid;
+    grid-template-columns: 48px 1fr 90px 1.2fr;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    color: var(--tekst);
+  }
+
+  .number {
+    color: white;
+    font-weight: bold;
+    text-align: center;
+    padding: 7px 0;
+    border-radius: 8px;
+  }
+
+  .hint {
+    text-align: right;
+    font-weight: bold;
+  }
+
+  .clue input {
+    padding: 9px 12px;
+    border-radius: 8px;
+    border: 2px solid rgba(255,255,255,0.75);
+    font-size: 15px;
+  }
+
+  .clue input.correct {
+    background: #e8ffe9;
+    border-color: #48b45c;
+  }
+
+  .group-red { background: linear-gradient(90deg, #ff503a55, #ff503a22); }
+  .group-pink { background: linear-gradient(90deg, #f59ac855, #f59ac822); }
+  .group-yellow { background: linear-gradient(90deg, #f3c13a55, #f3c13a22); }
+  .group-green { background: linear-gradient(90deg, #c8e3ca, #c8e3ca88); }
+  .group-petrol { background: linear-gradient(90deg, #005061, #00798a); color: white; }
+  .group-blue { background: linear-gradient(90deg, #95afd9, #95afd966); }
+
+  .group-red .number { background: var(--rood); }
+  .group-pink .number { background: var(--roze); }
+  .group-yellow .number { background: var(--geel); }
+  .group-green .number { background: #77b88a; }
+  .group-petrol .number { background: var(--petrol); border: 1px solid white; }
+  .group-blue .number { background: #5f86cc; }
+
+  button {
+    display: block;
+    margin: 18px auto 0;
+    padding: 13px 28px;
+    border: none;
+    border-radius: 12px;
+    background: var(--rood);
+    color: white;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  button:hover {
+    filter: brightness(0.95);
+  }
+
+  #message {
+    text-align: center;
+    font-weight: bold;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 950px) {
+    .layout {
+      grid-template-columns: 1fr;
+    }
+
+    h1 {
+      font-size: 34px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    body {
+      padding: 12px;
+    }
+
+    .cell {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+
+    .clue {
+      grid-template-columns: 36px 1fr;
+      gap: 6px;
+    }
+
+    .hint {
+      text-align: left;
+      grid-column: 2;
+    }
+
+    .clue input {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>Woordzoeker Frans</h1>
+
+  <div class="layout">
+    <div>
+      <div class="instructions">
+        <strong>Vul eerst de Franse vertaling in bij de Nederlandse woorden.</strong><br>
+        Zoek daarna het Franse woord in de woordzoeker.<br>
+        Je kunt horizontaal, verticaal en diagonaal selecteren.
+      </div>
+
+      <div class="grid-wrap">
+        <div id="grid"></div>
+      </div>
+
+      <div class="tip">
+        Tip: sleep met je muis of vinger over de letters om een woord te selecteren.
+      </div>
+    </div>
+
+    <div>
+      <div class="clues" id="clues"></div>
+      <button onclick="checkAnswers()">Controleer ingevulde woorden</button>
+      <p id="message"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const words = [
+  { fr: "la meilleure amie", grid: "LAMEILLEUREAMIE", nl: "de beste vriendin", hint: "", group: "group-red" },
+
+  { fr: "marrant", grid: "MARRANT", nl: "grappig", hint: "m.", group: "group-red" },
+  { fr: "marrante", grid: "MARRANTE", nl: "grappig", hint: "v.", group: "group-red" },
+
+  { fr: "intelligent", grid: "INTELLIGENT", nl: "slim", hint: "m.", group: "group-red" },
+  { fr: "intelligente", grid: "INTELLIGENTE", nl: "slim", hint: "v.", group: "group-red" },
+
+  { fr: "méchant", grid: "MECHANT", nl: "gemeen", hint: "m.", group: "group-red" },
+  { fr: "méchante", grid: "MECHANTE", nl: "gemeen", hint: "v.", group: "group-red" },
+
+  { fr: "égoïste", grid: "EGOISTE", nl: "egoïstisch", hint: "m./v.", group: "group-pink" },
+  { fr: "timide", grid: "TIMIDE", nl: "verlegen", hint: "m./v.", group: "group-pink" },
+
+  { fr: "paresseux", grid: "PARESSEUX", nl: "lui", hint: "m.", group: "group-yellow" },
+  { fr: "paresseuse", grid: "PARESSEUSE", nl: "lui", hint: "v.", group: "group-yellow" },
+
+  { fr: "souvent", grid: "SOUVENT", nl: "vaak", hint: "", group: "group-green" },
+  { fr: "une fois par semaine", grid: "UNEFOISPARSEMAINE", nl: "een keer per week", hint: "", group: "group-green" },
+
+  { fr: "je la connais", grid: "JELACONNAIS", nl: "ik ken haar", hint: "", group: "group-petrol" },
+  { fr: "au club de sport", grid: "AUCLUBDESPORT", nl: "op de sportclub", hint: "", group: "group-petrol" },
+  { fr: "à l’école", grid: "ALECOLE", nl: "op school", hint: "", group: "group-petrol" },
+  { fr: "au travail", grid: "AUTRAVAIL", nl: "op het werk", hint: "", group: "group-petrol" },
+  { fr: "chez des amis", grid: "CHEZDESAMIS", nl: "bij vrienden", hint: "", group: "group-petrol" },
+
+  { fr: "regarder la télé", grid: "REGARDERLATELE", nl: "televisie kijken", hint: "", group: "group-blue" },
+  { fr: "faire du sport", grid: "FAIREDUSPORT", nl: "sporten", hint: "", group: "group-blue" },
+  { fr: "jouer de la guitare", grid: "JOUERDELAGUITARE", nl: "gitaar spelen", hint: "", group: "group-blue" },
+  { fr: "bavarder", grid: "BAVARDER", nl: "kletsen", hint: "", group: "group-blue" }
+];
+
+const size = 17;
+const grid = Array.from({ length: size }, () => Array(size).fill(""));
+const directions = [
+  [1,0], [0,1], [1,1], [-1,1],
+  [-1,0], [0,-1], [-1,-1], [1,-1]
+];
+
+function canPlace(word, row, col, dx, dy) {
+  for (let i = 0; i < word.length; i++) {
+    const r = row + dy * i;
+    const c = col + dx * i;
+
+    if (r < 0 || r >= size || c < 0 || c >= size) return false;
+    if (grid[r][c] !== "" && grid[r][c] !== word[i]) return false;
+  }
+  return true;
+}
+
+function placeWord(word) {
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const [dx, dy] = directions[Math.floor(Math.random() * directions.length)];
+    const row = Math.floor(Math.random() * size);
+    const col = Math.floor(Math.random() * size);
+
+    if (canPlace(word, row, col, dx, dy)) {
+      for (let i = 0; i < word.length; i++) {
+        grid[row + dy * i][col + dx * i] = word[i];
+      }
+      return true;
+    }
+  }
+  console.warn("Niet geplaatst:", word);
+  return false;
+}
+
+words
+  .slice()
+  .sort((a, b) => b.grid.length - a.grid.length)
+  .forEach(w => placeWord(w.grid));
+
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+for (let r = 0; r < size; r++) {
+  for (let c = 0; c < size; c++) {
+    if (grid[r][c] === "") {
+      grid[r][c] = letters[Math.floor(Math.random() * letters.length)];
+    }
+  }
+}
+
+const gridDiv = document.getElementById("grid");
+gridDiv.style.gridTemplateColumns = `repeat(${size}, auto)`;
+
+let cells = [];
+
+for (let r = 0; r < size; r++) {
+  for (let c = 0; c < size; c++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.textContent = grid[r][c];
+    cell.dataset.row = r;
+    cell.dataset.col = c;
+    gridDiv.appendChild(cell);
+    cells.push(cell);
+  }
+}
+
+const cluesDiv = document.getElementById("clues");
+
+words.forEach((w, i) => {
+  const clue = document.createElement("div");
+  clue.className = `clue ${w.group}`;
+  clue.id = "clue-" + i;
+
+  clue.innerHTML = `
+    <div class="number">${i + 1}</div>
+    <div><strong>${w.nl}</strong></div>
+    <div class="hint">${w.hint ? "(" + w.hint + ")" : ""}</div>
+    <input id="input-${i}" placeholder="Franse vertaling">
+  `;
+
+  cluesDiv.appendChild(clue);
+});
+
+function normalize(str) {
+  return str
+    .toUpperCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Z]/g, "");
+}
+
+let selecting = false;
+let selected = [];
+let selectedStart = null;
+
+function clearSelection() {
+  selected.forEach(cell => cell.classList.remove("selected"));
+  selected = [];
+}
+
+function selectCell(cell) {
+  if (!selected.includes(cell)) {
+    selected.push(cell);
+    cell.classList.add("selected");
+  }
+}
+
+function buildLine(startCell, endCell) {
+  clearSelection();
+
+  const r1 = Number(startCell.dataset.row);
+  const c1 = Number(startCell.dataset.col);
+  const r2 = Number(endCell.dataset.row);
+  const c2 = Number(endCell.dataset.col);
+
+  const dr = Math.sign(r2 - r1);
+  const dc = Math.sign(c2 - c1);
+
+  const isStraight =
+    r1 === r2 ||
+    c1 === c2 ||
+    Math.abs(r2 - r1) === Math.abs(c2 - c1);
+
+  if (!isStraight) {
+    selectCell(startCell);
+    return;
+  }
+
+  let r = r1;
+  let c = c1;
+
+  while (true) {
+    const cell = cells.find(x => Number(x.dataset.row) === r && Number(x.dataset.col) === c);
+    if (cell) selectCell(cell);
+
+    if (r === r2 && c === c2) break;
+
+    r += dr;
+    c += dc;
+  }
+}
+
+function getCellFromPoint(x, y) {
+  const el = document.elementFromPoint(x, y);
+  return el && el.classList.contains("cell") ? el : null;
+}
+
+function finishSelection() {
+  if (!selecting) return;
+
+  selecting = false;
+
+  const selectedWord = selected.map(c => c.textContent).join("");
+  const reversedWord = selectedWord.split("").reverse().join("");
+
+  let found = false;
+
+  words.forEach((w, i) => {
+    if (w.grid === selectedWord || w.grid === reversedWord) {
+      selected.forEach(cell => {
+        cell.classList.remove("selected");
+        cell.classList.add("found");
+      });
+
+      document.getElementById("clue-" + i).style.outline = "3px solid #77b88a";
+      found = true;
+    }
+  });
+
+  if (!found) {
+    selected.forEach(cell => cell.classList.remove("selected"));
+  }
+
+  selected = [];
+  selectedStart = null;
+}
+
+cells.forEach(cell => {
+  cell.addEventListener("mousedown", () => {
+    selectedStart = cell;
+    selecting = true;
+    clearSelection();
+    selectCell(cell);
+  });
+
+  cell.addEventListener("mouseenter", () => {
+    if (selecting && selectedStart) {
+      buildLine(selectedStart, cell);
+    }
+  });
+
+  cell.addEventListener("touchstart", e => {
+    e.preventDefault();
+    selectedStart = cell;
+    selecting = true;
+    clearSelection();
+    selectCell(cell);
+  }, { passive: false });
+});
+
+document.addEventListener("mouseup", finishSelection);
+
+document.addEventListener("touchmove", e => {
+  e.preventDefault();
+
+  if (!selecting || !selectedStart) return;
+
+  const touch = e.touches[0];
+  const cell = getCellFromPoint(touch.clientX, touch.clientY);
+
+  if (cell) {
+    buildLine(selectedStart, cell);
+  }
+}, { passive: false });
+
+document.addEventListener("touchend", finishSelection);
+
+function checkAnswers() {
+  let correct = 0;
+
+  words.forEach((w, i) => {
+    const input = document.getElementById("input-" + i);
+
+    if (normalize(input.value) === normalize(w.fr)) {
+      input.classList.add("correct");
+      correct++;
+    } else {
+      input.classList.remove("correct");
+    }
+  });
+
+  document.getElementById("message").textContent =
+    `Je hebt ${correct} van de ${words.length} Franse vertalingen goed ingevuld.`;
+}
+</script>
+</body>
+</html>
